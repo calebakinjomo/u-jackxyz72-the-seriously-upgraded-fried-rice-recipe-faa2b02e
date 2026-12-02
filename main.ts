@@ -9,7 +9,7 @@
 // crisp adds heat and crunch, and a 90-second undisturbed press builds a
 // golden wok crust. Amounts, heat levels and times are exact throughout.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 const ENTRY = `Salted-Egg Chilli-Crisp Fried Rice (serves 2)
@@ -39,6 +39,13 @@ function main(): void {
   validateEntry(ENTRY);
   mkdirSync(dirname(OUTPUT_PATH), { recursive: true });
   writeFileSync(OUTPUT_PATH, ENTRY, "utf8");
+  // Read back what landed on disk and prove it is byte-identical to the
+  // validated entry, so a partial write or encoding surprise can never
+  // silently submit a different (or truncated) recipe.
+  const written = readFileSync(OUTPUT_PATH, "utf8");
+  if (written !== ENTRY) {
+    throw new Error("verification failed: /output/entry.txt differs from entry");
+  }
   const chars = [...ENTRY].length;
   const bytes = Buffer.byteLength(ENTRY, "utf8");
   console.log(`wrote ${OUTPUT_PATH}: ${chars} chars, ${bytes} bytes`);
